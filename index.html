@@ -111,6 +111,21 @@
     <p class="muted" id="s-price"></p>
     <div class="pills" id="s-sizes" role="group" aria-label="Size"></div>
     <label>Quantity<input id="s-qty" type="number" min="1" value="1"></label>
+    <form id="pay" hidden>
+      <label class="col">Your name<input name="name" autocomplete="name" required></label>
+      <label class="col">Phone<input name="phone" type="tel" autocomplete="tel" pattern="[0-9 +]{10,15}" required></label>
+      <label class="col">Delivery address<textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
+      <label class="col">Deliver to<select name="region"><option value="tn">Tamil Nadu</option><option value="other">Another state</option></select></label>
+      <p id="pay-total" role="status"></p>
+      <button class="btn" id="pay-go">Pay with Google Pay / UPI</button>
+      <div id="pay-step" hidden>
+        <div id="qr" role="img" aria-label="UPI payment QR code"></div>
+        <p class="small">Scan with Google Pay or any UPI app. On this phone, copy the UPI ID and pay to it.</p>
+        <button type="button" class="btn ghost" id="pay-copy"></button>
+        <a class="btn" id="pay-done" target="_blank" rel="noopener">I've paid: send my order</a>
+        <p class="small muted">Attach your payment screenshot in WhatsApp. We confirm the order after the money reaches us.</p>
+      </div>
+    </form>
     <a class="btn" id="s-wa" target="_blank" rel="noopener">Order on WhatsApp</a>
     <a class="btn ghost" href="https://ig.me/m/waliocloths.in" target="_blank" rel="noopener">Message on Instagram</a>
   </div>

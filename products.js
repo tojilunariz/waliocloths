@@ -6,6 +6,13 @@ export const SHOP = {
   instagram: 'https://www.instagram.com/waliocloths.in/',
   dm: 'https://ig.me/m/waliocloths.in',
   price: null,            // one price for all shirts, unless a shirt has its own
+
+  // Google Pay / UPI checkout appears once upi AND a price are filled in.
+  upi: '',                // your real UPI ID, e.g. from Google Pay for Business
+  payee: 'Walio Cloths',  // name customers see while paying
+  freeDeliveryFrom: 999,
+  deliveryTamilNadu: 60,
+  deliveryElsewhere: null, // rupees for other states; null = ask on WhatsApp first
 };
 
 export const SIZES = ['S', 'M', 'L', 'XL'];

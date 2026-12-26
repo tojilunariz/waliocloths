@@ -1,5 +1,6 @@
 import { SHOP, SIZES, RING, CATEGORIES, PRODUCTS } from './products.js';
 import { createStudio, TEES } from './studio.js';
+import qrcode from './vendor/qrcode.js';
 
 const $ = (s) => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -98,7 +99,52 @@ function sizes() {
     return b;
   }));
 }
+/* ---------- Google Pay / UPI ---------- */
+const pay = $('#pay');
+function order() {
+  const price = current.price ?? SHOP.price;
+  const qty = Math.max(1, Math.floor(Number($('#s-qty').value)) || 1);
+  const sub = price * qty;
+  const tn = pay.elements.region.value === 'tn';
+  const charge = tn ? SHOP.deliveryTamilNadu : SHOP.deliveryElsewhere;
+  const delivery = charge == null ? null : sub >= SHOP.freeDeliveryFrom ? 0 : charge;
+  return { qty, delivery, total: delivery == null ? null : sub + delivery };
+}
+// any change to the order hides the old QR, so nobody pays a stale amount
+function refreshPay() {
+  const ready = SHOP.upi && (current.price ?? SHOP.price) != null;
+  pay.hidden = !ready;
+  $('#pay-step').hidden = true;
+  if (!ready) return;
+  const { delivery, total } = order();
+  $('#pay-go').hidden = total == null;
+  $('#pay-total').textContent = total == null
+    ? 'Message us on WhatsApp for the delivery charge to your state, before paying.'
+    : `Total ₹${total} (delivery ₹${delivery})`;
+}
+pay.addEventListener('input', (e) => { if (e.target.name === 'region') refreshPay(); else $('#pay-step').hidden = true; });
+pay.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const { qty, total } = order();
+  if (total == null) return;
+  const ref = `WC${Date.now().toString(36).toUpperCase()}`;
+  const uri = `upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.payee)}&am=${total.toFixed(2)}&cu=INR&tn=${ref}`;
+  const code = qrcode(0, 'M');
+  code.addData(uri); code.make();
+  $('#qr').innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+  $('#pay-copy').textContent = `Copy UPI ID: ${SHOP.upi}`;
+  const f = pay.elements;
+  $('#pay-done').href = wa(['Hi Walio Cloths, I have paid by UPI. Screenshot attached next.', `Order ref: ${ref}`, current.name,
+    `Size: ${size}`, `Quantity: ${qty}`, `Amount: ₹${total}`, '', `Name: ${f.namedItem('name').value}`, `Phone: ${f.phone.value}`, `Address: ${f.address.value}`]);
+  $('#pay-step').hidden = false;
+  $('#pay-step').scrollIntoView({ block: 'nearest' });
+});
+$('#pay-copy').onclick = () => navigator.clipboard.writeText(SHOP.upi)
+  .then(() => ($('#pay-copy').textContent = 'UPI ID copied'))
+  .catch(() => ($('#pay-copy').textContent = SHOP.upi));
+
 function link() {
+  refreshPay();
   const price = current.price ?? SHOP.price;
   const qty = Math.max(1, Number($('#s-qty').value) || 1);
   $('#s-wa').href = wa(['Hi Walio Cloths, I would like to order:', current.name, `Size: ${size}`, `Quantity: ${qty}`,
