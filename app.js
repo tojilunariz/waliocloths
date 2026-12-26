@@ -1,165 +1,150 @@
-import * as THREE from './vendor/three.module.js';
-import { createTee } from './tee.js';
-import { artFor } from './prints.js';
-import { SHOP, COLOURS, SIZES, PRODUCTS } from './products.js';
+import { SHOP, SIZES, RING, CATEGORIES, PRODUCTS } from './products.js';
+import { createStudio, TEES } from './studio.js';
 
 const $ = (s) => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { product: PRODUCTS[0], colour: PRODUCTS[0].colour, size: 'M' };
-const priceText = (p) => (p.price == null ? 'Price on WhatsApp' : `₹${p.price}`);
+const asset = (p) => window.__ASSETS__?.[p] ?? p;
+const photo = (id) => asset(`assets/shirts/${id}.webp`);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const wa = (lines) => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
 
-/* ---------- 3D stage ---------- */
-let stage = null;
-try {
-  const canvas = $('#tee');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.shadowMap.enabled = false;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight(0xfff8ea, 0x2a4535, 1.45));
-  const key = new THREE.DirectionalLight(0xfff1d6, 1.7); key.position.set(-3, 3, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xc9a24b, 2.0); rim.position.set(4, 1, -3); scene.add(rim);
-  const tee = createTee();
-  scene.add(tee.group);
-
-  let target = -0.35, angle = calm ? -0.35 : -1.6, tilt = 0, touched = false, drag = null;
-  const fit = (w, h) => {
-    camera.aspect = w / h;
-    const half = Math.tan(THREE.MathUtils.degToRad(15));
-    camera.position.set(0, 0, Math.max(2.55 / half, 2.6 / (half * camera.aspect)));
-    camera.updateProjectionMatrix();
-  };
-  const resize = () => {
-    const { clientWidth: w, clientHeight: h } = canvas;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(w, h, false); fit(w, h);
-  };
-  new ResizeObserver(resize).observe(canvas);
-  resize();
-
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; touched = true; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    target += (e.clientX - drag.x) * 0.011;
-    tilt = THREE.MathUtils.clamp(tilt + (e.clientY - drag.y) * 0.004, -0.3, 0.3);
-    drag = { x: e.clientX, y: e.clientY };
-  });
-  canvas.addEventListener('pointerup', () => (drag = null));
-  canvas.addEventListener('pointercancel', () => (drag = null));
-  canvas.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { target += e.key === 'ArrowLeft' ? -0.4 : 0.4; touched = true; e.preventDefault(); }
-  });
-
-  const draw = (t) => {
-    const sway = !touched && !calm ? Math.sin(t / 1800) * 0.28 : 0;
-    angle += (target + sway - angle) * (calm ? 1 : 0.075);
-    tee.group.rotation.set(tilt, angle, 0);
-    tee.group.position.y = calm ? 0 : Math.sin(t / 1400) * 0.035;
-    renderer.render(scene, camera);
-  };
-  renderer.setAnimationLoop(draw);
-
-  stage = {
-    async show(product, colour) {
-      const art = await artFor(product.print);
-      tee.group.scale.x = product.oversized ? 1.09 : 1;
-      tee.paint(COLOURS[colour], art);
-    },
-    face(back) { touched = true; target = Math.round(target / (Math.PI * 2)) * Math.PI * 2 + (back ? Math.PI : 0); tilt = 0; },
-    // still picture of each product for the collection cards
-    async photos() {
-      const out = {};
-      const saved = tee.group.rotation.clone();
-      for (const p of PRODUCTS) {
-        await this.show(p, p.colour);
-        renderer.setPixelRatio(1); renderer.setSize(560, 600, false); fit(560, 600);
-        tee.group.rotation.set(0, -0.18, 0); tee.group.position.y = 0;
-        renderer.render(scene, camera);
-        out[p.id] = canvas.toDataURL('image/png');
-        resize();
-      }
-      tee.group.rotation.copy(saved);
-      return out;
-    },
-  };
-} catch (err) {
-  console.error(err);
-  document.body.classList.add('no-3d');
+/* ---------- 3D ring of shirts ---------- */
+const ring = $('#ring'), viewport = $('#ring-view');
+const step = 360 / RING.length;
+const items = RING.map((id) => {
+  const p = PRODUCTS.find((x) => x.id === id);
+  const b = el('button', { type: 'button', ariaLabel: p.name }, el('img', { src: asset(`assets/cut/${id}.webp`), alt: '', draggable: false }));
+  b.onclick = () => { if (moved < 8) open(p); };
+  return b;
+});
+ring.append(...items);
+let radius = 0, turn = 0, speed = 0, lastX = null, moved = 0, hover = false;
+function layout() {
+  const w = items[0].offsetWidth;
+  radius = Math.round((w * 1.12) / 2 / Math.tan(Math.PI / RING.length));
+  items.forEach((b, i) => (b.style.transform = `rotateY(${i * step}deg) translateZ(${radius}px)`));
 }
+new ResizeObserver(layout).observe(viewport);
+viewport.addEventListener('pointerdown', (e) => { lastX = e.clientX; moved = 0; speed = 0; });
+addEventListener('pointermove', (e) => {
+  if (lastX === null) return;
+  const dx = e.clientX - lastX; lastX = e.clientX;
+  moved += Math.abs(dx); speed = dx * 0.12; turn += speed;
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => (lastX = null));
+viewport.addEventListener('pointerenter', () => (hover = true));
+viewport.addEventListener('pointerleave', () => (hover = false));
+ring.addEventListener('focusin', (e) => { const i = items.indexOf(e.target); if (i >= 0 && e.target.matches(':focus-visible')) { turn = -i * step; speed = 0; hover = true; } });
+ring.addEventListener('focusout', () => (hover = false));
+(function spin() {
+  if (lastX === null) { turn += speed; speed *= 0.94; if (!calm && !hover) turn += 0.11; }
+  ring.style.transform = `translateZ(${-radius}px) rotateY(${turn}deg)`;
+  items.forEach((b, i) => {
+    const facing = Math.cos(((i * step + turn) * Math.PI) / 180);
+    b.style.opacity = Math.max(0, Math.min(1, (facing - 0.35) * 2)).toFixed(2);
+    b.style.pointerEvents = facing > 0.5 ? 'auto' : 'none';
+  });
+  requestAnimationFrame(spin);
+})();
 
-/* ---------- controls ---------- */
-function choice(box, values, current, render, pick) {
-  box.replaceChildren(...values.map((v) => {
-    const b = document.createElement('button');
-    b.type = 'button'; render(b, v);
-    b.setAttribute('aria-pressed', String(v === current));
-    b.onclick = () => pick(v);
+/* ---------- shop ---------- */
+const QUOTES = ['Outfit first. Explanation never.', 'Born to stand out, not blend in.', 'Fandom looks good on you.',
+  'Plain is a choice. Not yours.', 'Walk in. Let the back do the talking.', 'Your story, in cotton.'];
+let category = 'All', shown = 12;
+const grid = $('#grid'), more = $('#more');
+function tilt(card) {
+  if (calm || !matchMedia('(hover: hover)').matches) return;
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`);
+    card.style.setProperty('--rx', `${(0.5 - (e.clientY - r.top) / r.height) * 12}deg`);
+  });
+  card.addEventListener('pointerleave', () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
+}
+function draw() {
+  const list = PRODUCTS.filter((p) => category === 'All' || p.category === category);
+  const cards = list.slice(0, shown).map((p) => {
+    const card = el('button', { type: 'button', className: 'card' },
+      el('span', { className: 'shot' }, el('img', { src: photo(p.id), alt: '', loading: 'lazy' })),
+      el('span', { className: 'name', textContent: p.name }));
+    card.onclick = () => open(p);
+    tilt(card);
+    return card;
+  });
+  // a line of attitude between the shirts
+  QUOTES.forEach((q, i) => {
+    const at = 3 + i * 6;
+    if (cards.length > at) cards.splice(at, 0, el('p', { className: `say say${i % 3}`, textContent: q }));
+  });
+  grid.replaceChildren(...cards);
+  more.hidden = list.length <= shown;
+  more.textContent = `Show ${list.length - shown} more`;
+  $('#filters').replaceChildren(...CATEGORIES.map((c) => {
+    const b = el('button', { type: 'button', textContent: c, ariaPressed: String(c === category) });
+    b.onclick = () => { category = c; shown = 12; draw(); $('#filters').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
     return b;
   }));
 }
+more.onclick = () => { shown = 99; draw(); };
+draw();
 
-function sync() {
-  const { product, colour, size } = state;
-  choice($('#swatches'), Object.keys(COLOURS), colour, (b, v) => { b.style.setProperty('--c', COLOURS[v]); b.title = v; b.setAttribute('aria-label', v); },
-    (v) => { state.colour = v; sync(); });
-  choice($('#sizes'), SIZES, size, (b, v) => (b.textContent = v), (v) => { state.size = v; sync(); });
-  $('#stage-name').textContent = product.name;
-  $('#stage-meta').textContent = `${colour} · ${priceText(product)}`;
-  $('#stage-sample').hidden = !product.sample;
-  $('#f-design').value = product.id;
-  $('#f-colour').value = colour;
-  $('#f-size').value = size;
-  stage?.show(product, colour);
+/* ---------- product sheet ---------- */
+const sheet = $('#sheet');
+let current = null, size = 'M';
+function sizes() {
+  $('#s-sizes').replaceChildren(...SIZES.map((s) => {
+    const b = el('button', { type: 'button', textContent: s, ariaPressed: String(s === size) });
+    b.onclick = () => { size = s; sizes(); link(); };
+    return b;
+  }));
 }
+function link() {
+  const price = current.price ?? SHOP.price;
+  const qty = Math.max(1, Number($('#s-qty').value) || 1);
+  $('#s-wa').href = wa(['Hi Walio Cloths, I would like to order:', current.name, `Size: ${size}`, `Quantity: ${qty}`,
+    ...(price == null ? ['Please tell me the price.'] : [`Price: ₹${price} each`])]);
+}
+function open(p) {
+  current = p;
+  const price = p.price ?? SHOP.price;
+  $('#s-img').src = photo(p.id); $('#s-img').alt = p.name;
+  $('#s-name').textContent = p.name;
+  $('#s-price').textContent = price == null ? 'Price shared on WhatsApp' : `₹${price}`;
+  $('#s-qty').value = 1;
+  sizes(); link();
+  sheet.showModal();
+}
+$('#s-qty').oninput = link;
+$('#s-close').onclick = () => sheet.close();
+sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 
-function select(p) { state.product = p; state.colour = p.colour; stage?.face(false); sync(); }
-
-$('#front').onclick = () => stage?.face(false);
-$('#back').onclick = () => stage?.face(true);
-
-/* ---------- order form ---------- */
-const fill = (el, pairs) => el.replaceChildren(...pairs.map(([v, t]) => new Option(t, v)));
-fill($('#f-design'), PRODUCTS.map((p) => [p.id, p.name]));
-fill($('#f-colour'), Object.keys(COLOURS).map((c) => [c, c]));
-fill($('#f-size'), SIZES.map((s) => [s, s]));
-$('#f-design').onchange = (e) => select(PRODUCTS.find((p) => p.id === e.target.value));
-$('#f-colour').onchange = (e) => { state.colour = e.target.value; sync(); };
-$('#f-size').onchange = (e) => { state.size = e.target.value; sync(); };
-
-$('#order-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const p = state.product, qty = Math.max(1, Number(f.get('qty')) || 1);
-  const lines = [
-    'Hi Walio Cloths, I would like to order:',
-    `${p.name}${p.sample ? ' (sample design on website)' : ''}`,
-    `Colour: ${state.colour}`, `Size: ${state.size}`, `Quantity: ${qty}`,
-  ];
-  if (p.price != null) {
-    const sub = p.price * qty, ship = sub >= SHOP.freeDeliveryFrom ? 0 : SHOP.deliveryCharge;
-    lines.push(`Total: ₹${sub + ship} (delivery ₹${ship})`);
-  }
-  lines.push('', `Name: ${f.get('name')}`, `Address: ${f.get('address')}`);
-  location.href = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
-});
-
-/* ---------- collection ---------- */
-const cards = PRODUCTS.map((p) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'card';
-  b.innerHTML = '<span class="shot"><img alt=""></span><span class="name"></span><span class="meta"></span>';
-  b.querySelector('.name').textContent = p.name;
-  b.querySelector('.meta').textContent = `${p.category}. ${priceText(p)}${p.sample ? '. Sample' : ''}`;
-  b.onclick = () => { select(p); $('#top').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
-  return b;
-});
-$('#cards').replaceChildren(...cards);
-
-$('#insta').href = SHOP.instagram;
-(async () => {
-  if (stage) {
-    const shots = await stage.photos();
-    cards.forEach((c, i) => (c.querySelector('img').src = shots[PRODUCTS[i].id]));
-  }
-  sync();
-})();
+/* ---------- your design, in 3D ---------- */
+try {
+  const studio = createStudio($('#tee'));
+  let colour = 'Black', back = true;
+  const controls = () => {
+    $('#swatches').replaceChildren(...Object.entries(TEES).map(([name, hex]) => {
+      const b = el('button', { type: 'button', ariaLabel: name, title: name, ariaPressed: String(name === colour) });
+      b.style.setProperty('--c', hex);
+      b.onclick = () => { colour = name; studio.colour(name); controls(); };
+      return b;
+    }));
+    $('#front').ariaPressed = String(!back); $('#back').ariaPressed = String(back);
+    $('#custom-wa').href = wa(['Hi Walio Cloths, I want a custom T-shirt.', `Colour: ${colour}`, `Print on the ${back ? 'back' : 'front'}`, 'I will send my design here.']);
+  };
+  $('#front').onclick = () => { back = false; studio.side(false); controls(); };
+  $('#back').onclick = () => { back = true; studio.side(true); controls(); };
+  $('#file').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => { studio.image(img); $('#file-msg').textContent = `Showing ${f.name}`; };
+    img.onerror = () => ($('#file-msg').textContent = 'That file could not be read. Choose a PNG or JPG.');
+    img.src = URL.createObjectURL(f);
+  };
+  controls();
+} catch (err) {
+  console.error(err);
+  $('#custom').classList.add('no-3d');
+  $('#custom-wa').href = wa(['Hi Walio Cloths, I want a custom T-shirt.']);
+}

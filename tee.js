@@ -133,7 +133,7 @@ export function createTee() {
     group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve), 90, 0.052, 10), collar));
   });
 
-  function paint(colour, art) {
+  function paint(colour, art, back = false) {
     canvases.forEach((c, i) => {
       const g = c.getContext('2d');
       g.fillStyle = colour; g.fillRect(0, 0, TEX, TEX);
@@ -148,7 +148,7 @@ export function createTee() {
       }
       g.setLineDash([]);
       for (const s of [1, -1]) line([s * 1.32, 1.84], [s * 1.28, 0.88]);   // armhole seams
-      if (i === 0 && art) art(g, { px, py, light });
+      if (i === (back ? 1 : 0) && art) art(g, { px, py, light });
       textures[i].needsUpdate = true;
     });
     inner.color.set(colour).multiplyScalar(0.55);

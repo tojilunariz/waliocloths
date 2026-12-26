@@ -1,32 +1,62 @@
-// Edit this file to put your real shirts on the site.
-//
-// price:  a number in rupees, e.g. 499. Leave null to show "Price on WhatsApp".
-// print:  your design. Use a transparent PNG: 'assets/my-design.png'
-//         (or one of the built-in samples: 'mark', 'crest', 'kolam', 'type').
-// sample: set to false once the entry is a real product; it removes the "Sample" note.
+// Every shirt on the site. To add one: put a photo in assets/shirts/ and add a line.
+// price: a number in rupees, or leave SHOP.price as null to show "Price on WhatsApp".
 
 export const SHOP = {
   whatsapp: '917397776773',
-  phone: '+91 73977 76773',
-  email: 'waliocloths@gmail.com',
-  instagram: 'https://www.instagram.com/walio.cloths/',
-  freeDeliveryFrom: 999,
-  deliveryCharge: 60,
-};
-
-export const COLOURS = {
-  'Forest green': '#0b3d23',
-  'Deep green': '#061a0f',
-  'Sage': '#6b8f76',
-  'White': '#f1efe8',
-  'Charcoal': '#2c3e50',
+  instagram: 'https://www.instagram.com/waliocloths.in/',
+  dm: 'https://ig.me/m/waliocloths.in',
+  price: null,            // one price for all shirts, unless a shirt has its own
 };
 
 export const SIZES = ['S', 'M', 'L', 'XL'];
 
+export const RING = ['captain-cool', 'loki-green', 'improve', 'zoro', 'msd', 'animeia', 'mustang',
+  'hell', 'levi', 'sisters', 'do-or-die', 'titan', 'rdr2', 'sanji'];
+
+export const CATEGORIES = ['All', 'Anime', 'Screen', 'Sport', 'Cinema', 'Rides', 'Statement'];
+
+// [photo, name, category]
 export const PRODUCTS = [
-  { id: 'mark',  name: 'Crown mark tee', category: 'Essentials',    print: 'mark',  colour: 'Forest green', price: null, sample: true },
-  { id: 'crest', name: 'Big crown tee',  category: 'Dark edition',  print: 'crest', colour: 'Deep green',   price: null, sample: true },
-  { id: 'kolam', name: 'Kolam tee',      category: 'Graphic tees',  print: 'kolam', colour: 'White',        price: null, sample: true },
-  { id: 'type',  name: 'Statement tee',  category: 'Oversized fit', print: 'type',  colour: 'Sage',         price: null, sample: true, oversized: true },
-];
+  ['captain-cool', 'Captain Cool newsprint', 'Sport'],
+  ['zoro', 'Zoro', 'Anime'],
+  ['loki-green', 'Loki, God of Timeline (green)', 'Screen'],
+  ['improve', 'No need to prove, just improve', 'Statement'],
+  ['mustang', 'Mustang, born free', 'Rides'],
+  ['msd', 'MSD 7', 'Sport'],
+  ['thalapathy', 'Thalapathy', 'Cinema'],
+  ['dragonball', 'Dragon Ball Z', 'Anime'],
+  ['animeia', 'Animeia', 'Anime'],
+  ['jon-snow', 'Jon Snow', 'Screen'],
+  ['rajini', 'Superstar Rajinikanth', 'Cinema'],
+  ['do-or-die', 'Do or die', 'Statement'],
+  ['onepiece', 'One Piece crew', 'Anime'],
+  ['ronaldo-greatness', 'Greatness is earned', 'Sport'],
+  ['bmw-stack', 'BMW M4 blueprint', 'Rides'],
+  ['titan', 'Attack on Titan', 'Anime'],
+  ['loki', 'Loki, God of Timeline (black)', 'Screen'],
+  ['somebodys-love', 'Somebody’s love', 'Statement'],
+  ['cristiano', 'Cristiano', 'Sport'],
+  ['itachi', 'Itachi', 'Anime'],
+  ['rdr2', 'Red Dead Redemption 2', 'Screen'],
+  ['sai', 'Sai Abhyankkar, next wave', 'Cinema'],
+  ['whitebeard', 'Whitebeard', 'Anime'],
+  ['messi', 'Messi collage', 'Sport'],
+  ['moonknight', 'Moon Knight', 'Screen'],
+  ['levi', 'Levi shards', 'Anime'],
+  ['homeland', 'Homeland or death', 'Cinema'],
+  ['garage-stack', 'Mercedes and friends', 'Rides'],
+  ['sisters', 'Twin portraits', 'Anime'],
+  ['doom', 'Doom', 'Screen'],
+  ['sanji', 'Sanji', 'Anime'],
+  ['spiderman', 'Spider-Man splash', 'Screen'],
+  ['cena-farewell', 'John Cena farewell tour', 'Sport'],
+  ['eren', 'Eren titan', 'Anime'],
+  ['kill-the-boy', 'Kill the boy', 'Screen'],
+  ['manga', 'Manga ink', 'Anime'],
+  ['hell', 'Hell answers to him', 'Screen'],
+  ['kokushibo', 'Kokushibo', 'Anime'],
+  ['doom-hood', 'Doom hood', 'Screen'],
+  ['cena-card', 'John Cena, last time is now', 'Sport'],
+  ['one-captain', 'One Captain', 'Screen'],
+  ['vj-siddhu', 'VJ Siddhu Vlogs', 'Cinema'],
+].map(([id, name, category]) => ({ id, name, category, price: null }));
