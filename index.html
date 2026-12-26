@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walio Cloths | T-shirts delivered across Tamil Nadu</title>
+<meta name="description" content="Printed T-shirts in sizes S to XL, delivered all over Tamil Nadu. Spin them in 3D and order on WhatsApp.">
+<meta name="theme-color" content="#0d2b1e">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#top"><img src="assets/logo-mark.png" alt="">Walio Cloths</a>
+  <nav><a href="#collection">Shirts</a><a href="#size">Sizes</a><a href="#order">Order</a></nav>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <div class="pitch">
+      <h1>Wear what defines you</h1>
+      <p>Printed tees on 180 GSM ring-spun cotton, delivered all over Tamil Nadu.</p>
+      <a class="btn" href="#order">Order on WhatsApp</a>
+    </div>
+    <div class="stage">
+      <canvas id="tee" tabindex="0" role="img" aria-label="3D T-shirt. Drag, or use the left and right arrow keys, to turn it."></canvas>
+      <p class="fallback">This browser can't show the 3D shirt. You can still order below.</p>
+      <p class="hint">Drag the shirt to turn it</p>
+    </div>
+    <div class="panel">
+      <p class="pname" id="stage-name"></p>
+      <p class="muted" id="stage-meta"></p>
+      <p class="sample" id="stage-sample">Sample design, not yet in stock</p>
+      <div class="swatches" id="swatches" role="group" aria-label="Shirt colour"></div>
+      <div class="pills" id="sizes" role="group" aria-label="Size"></div>
+      <div class="pills"><button type="button" id="front">Front</button><button type="button" id="back">Back</button></div>
+    </div>
+  </section>
+
+  <section class="block" id="collection">
+    <h2>Pick a shirt</h2>
+    <p class="muted">Choose one to see it on the 3D stage.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="block split" id="size">
+    <div>
+      <h2>Find your size</h2>
+      <p class="muted">Measure around the fullest part of your chest, snug but not tight.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Size</th><th>Chest (cm)</th><th>Length (cm)</th><th>Shoulder (cm)</th></tr></thead>
+        <tbody>
+          <tr><th>S</th><td>96–100</td><td>68</td><td>42</td></tr>
+          <tr><th>M</th><td>100–106</td><td>71</td><td>44</td></tr>
+          <tr><th>L</th><td>106–112</td><td>74</td><td>46</td></tr>
+          <tr><th>XL</th><td>112–118</td><td>77</td><td>48</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <dl>
+      <dt>Fabric</dt><dd>180 GSM ring-spun cotton, pre-shrunk. Machine wash at 30°C.</dd>
+      <dt>Delivery</dt><dd>Anywhere in Tamil Nadu in 3 to 5 business days.</dd>
+      <dt>Delivery charge</dt><dd>₹60, free on orders of ₹999 or more.</dd>
+    </dl>
+  </section>
+
+  <section class="block split" id="order">
+    <div>
+      <h2>Order on WhatsApp</h2>
+      <p class="muted">The button opens WhatsApp with your order written out. We confirm stock, price and payment there.</p>
+      <p>Call <a href="tel:+917397776773">+91 73977 76773</a>, Monday to Saturday, 9 am to 8 pm<br>
+         Email <a href="mailto:waliocloths@gmail.com">waliocloths@gmail.com</a></p>
+    </div>
+    <form id="order-form">
+      <label class="wide">Shirt<select id="f-design"></select></label>
+      <label>Colour<select id="f-colour"></select></label>
+      <label>Size<select id="f-size"></select></label>
+      <label>Quantity<input name="qty" type="number" min="1" value="1" required></label>
+      <label>Your name<input name="name" autocomplete="name" required></label>
+      <label class="wide">Delivery address<textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
+      <button class="btn wide">Open WhatsApp</button>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <img src="assets/logo.jpg" alt="Walio Cloths logo">
+  <p><a id="insta" target="_blank" rel="noopener">Instagram</a></p>
+  <p class="muted">© 2026 Walio Cloths</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
