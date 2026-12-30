@@ -1,18 +1,8 @@
 // Every shirt on the site. To add one: put a photo in assets/shirts/ and add a line.
-// price: a number in rupees, or leave SHOP.price as null to show "Price on WhatsApp".
+// Prices and shipping are in settings.json (edit them on admin.html).
 
 export const SHOP = {
-  whatsapp: '917397776773',
-  instagram: 'https://www.instagram.com/waliocloths.in/',
-  dm: 'https://ig.me/m/waliocloths.in',
-  price: null,            // one price for all shirts, unless a shirt has its own
-
-  // Google Pay / UPI checkout appears once upi AND a price are filled in.
-  upi: '',                // your real UPI ID, e.g. from Google Pay for Business
-  payee: 'Walio Cloths',  // name customers see while paying
-  freeDeliveryFrom: 999,
-  deliveryTamilNadu: 60,
-  deliveryElsewhere: null, // rupees for other states; null = ask on WhatsApp first
+  whatsapp: '919791098978',
 };
 
 export const SIZES = ['S', 'M', 'L', 'XL'];
@@ -66,4 +56,4 @@ export const PRODUCTS = [
   ['cena-card', 'John Cena, last time is now', 'Sport'],
   ['one-captain', 'One Captain', 'Screen'],
   ['vj-siddhu', 'VJ Siddhu Vlogs', 'Cinema'],
-].map(([id, name, category]) => ({ id, name, category, price: null }));
+].map(([id, name, category]) => ({ id, name, category }));

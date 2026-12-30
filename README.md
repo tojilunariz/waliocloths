@@ -3,17 +3,22 @@
 3D shop site: a spinning ring of shirts, a filterable shirt wall, a 3D preview for custom designs,
 and ordering on WhatsApp or Instagram.
 
-## Change shirts and prices
-Edit `products.js`. Photos go in `assets/shirts/` (use original photos when you have them; the
-current ones are cut from Instagram screenshots). `assets/cut/` holds the transparent cut-outs
-used in the spinning ring.
+## Prices, shipping and UPI ID
+Open `admin.html` on the live site (needs a GitHub access key with write access to this repository),
+or edit `settings.json`.
 
-## Turn on Google Pay / UPI
-In `products.js` fill in `upi` and `price`. A QR code with the order total then appears on each shirt.
-The site cannot tell whether money arrived: check your bank or GPay app before shipping.
-If you change delivery charges, change the text in `index.html` too.
+## Shirts
+Edit `products.js`. Photos go in `assets/shirts/`; `assets/cut/` holds the cut-outs for the spinning ring.
+Size chart and contact details are text in `index.html`.
 
-Delivery terms, size chart and contact details are text in `index.html`.
+## Payments and pictures
+Checkout is UPI only: Google Pay and PhonePe buttons (phones), QR code and UPI ID. App buttons can be
+declined for a personal UPI ID; a business UPI ID is more reliable.
+The site cannot verify payment: check your bank before shipping.
+Customers' pictures are not uploaded anywhere; they attach them in WhatsApp.
+The contact and WhatsApp number is in `products.js` and `index.html`.
+
+`pins.json` comes from the India Post pincode directory (data.gov.in).
 
 ## Run it
 `python3 -m http.server` in this folder, then open http://localhost:8000

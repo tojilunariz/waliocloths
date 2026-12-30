@@ -1,13 +1,19 @@
 import { SHOP, SIZES, RING, CATEGORIES, PRODUCTS } from './products.js';
+import { makeShop } from './shop.js';
+import { createCheckout } from './checkout.js';
 import { createStudio, TEES } from './studio.js';
-import qrcode from './vendor/qrcode.js';
 
 const $ = (s) => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const asset = (p) => window.__ASSETS__?.[p] ?? p;
 const photo = (id) => asset(`assets/shirts/${id}.webp`);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const wa = (lines) => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+const wa = (text) => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`;
+const data = (name) => window.__DATA__?.[name] ?? fetch(name, { cache: 'no-cache' }).then((r) => r.json());
+const shop = makeShop(...await Promise.all([data('settings.json'), data('pins.json')]));
+const checkout = createCheckout(shop, wa, asset);
+document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = `₹${shop.price[n.dataset.price]}`));
+document.querySelectorAll('[data-rate]').forEach((n) => (n.textContent = `₹${shop.shipping(n.dataset.rate, 1)}`));
 
 /* ---------- 3D ring of shirts ---------- */
 const ring = $('#ring'), viewport = $('#ring-view');
@@ -92,105 +98,103 @@ draw();
 /* ---------- product sheet ---------- */
 const sheet = $('#sheet');
 let current = null, size = 'M';
-function sizes() {
-  $('#s-sizes').replaceChildren(...SIZES.map((s) => {
-    const b = el('button', { type: 'button', textContent: s, ariaPressed: String(s === size) });
-    b.onclick = () => { size = s; sizes(); link(); };
-    return b;
-  }));
-}
-/* ---------- Google Pay / UPI ---------- */
-const pay = $('#pay');
-function order() {
-  const price = current.price ?? SHOP.price;
-  const qty = Math.max(1, Math.floor(Number($('#s-qty').value)) || 1);
-  const sub = price * qty;
-  const tn = pay.elements.region.value === 'tn';
-  const charge = tn ? SHOP.deliveryTamilNadu : SHOP.deliveryElsewhere;
-  const delivery = charge == null ? null : sub >= SHOP.freeDeliveryFrom ? 0 : charge;
-  return { qty, delivery, total: delivery == null ? null : sub + delivery };
-}
-// any change to the order hides the old QR, so nobody pays a stale amount
-function refreshPay() {
-  const ready = SHOP.upi && (current.price ?? SHOP.price) != null;
-  pay.hidden = !ready;
-  $('#pay-step').hidden = true;
-  if (!ready) return;
-  const { delivery, total } = order();
-  $('#pay-go').hidden = total == null;
-  $('#pay-total').textContent = total == null
-    ? 'Message us on WhatsApp for the delivery charge to your state, before paying.'
-    : `Total ₹${total} (delivery ₹${delivery})`;
-}
-pay.addEventListener('input', (e) => { if (e.target.name === 'region') refreshPay(); else $('#pay-step').hidden = true; });
-pay.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const { qty, total } = order();
-  if (total == null) return;
-  const ref = `WC${Date.now().toString(36).toUpperCase()}`;
-  const uri = `upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.payee)}&am=${total.toFixed(2)}&cu=INR&tn=${ref}`;
-  const code = qrcode(0, 'M');
-  code.addData(uri); code.make();
-  $('#qr').innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
-  $('#pay-copy').textContent = `Copy UPI ID: ${SHOP.upi}`;
-  const f = pay.elements;
-  $('#pay-done').href = wa(['Hi Walio Cloths, I have paid by UPI. Screenshot attached next.', `Order ref: ${ref}`, current.name,
-    `Size: ${size}`, `Quantity: ${qty}`, `Amount: ₹${total}`, '', `Name: ${f.namedItem('name').value}`, `Phone: ${f.phone.value}`, `Address: ${f.address.value}`]);
-  $('#pay-step').hidden = false;
-  $('#pay-step').scrollIntoView({ block: 'nearest' });
-});
-$('#pay-copy').onclick = () => navigator.clipboard.writeText(SHOP.upi)
-  .then(() => ($('#pay-copy').textContent = 'UPI ID copied'))
-  .catch(() => ($('#pay-copy').textContent = SHOP.upi));
-
-function link() {
-  refreshPay();
-  const price = current.price ?? SHOP.price;
-  const qty = Math.max(1, Number($('#s-qty').value) || 1);
-  $('#s-wa').href = wa(['Hi Walio Cloths, I would like to order:', current.name, `Size: ${size}`, `Quantity: ${qty}`,
-    ...(price == null ? ['Please tell me the price.'] : [`Price: ₹${price} each`])]);
-}
+const pick = (box, values, on, choose) => box.replaceChildren(...values.map((v) => {
+  const b = el('button', { type: 'button', textContent: v, ariaPressed: String(on(v)) });
+  b.onclick = () => choose(v);
+  return b;
+}));
+function sizes() { pick($('#s-sizes'), SIZES, (s) => s === size, (s) => { size = s; sizes(); }); }
 function open(p) {
   current = p;
-  const price = p.price ?? SHOP.price;
   $('#s-img').src = photo(p.id); $('#s-img').alt = p.name;
   $('#s-name').textContent = p.name;
-  $('#s-price').textContent = price == null ? 'Price shared on WhatsApp' : `₹${price}`;
   $('#s-qty').value = 1;
-  sizes(); link();
+  sizes();
   sheet.showModal();
 }
-$('#s-qty').oninput = link;
+function addCurrent() {
+  const qty = Math.max(1, Math.floor(Number($('#s-qty').value)) || 1);
+  checkout.add({ type: 'regular', title: current.name, lines: [`Size ${size}`], qty, image: `assets/shirts/${current.id}.webp` });
+  sheet.close();
+}
+$('#s-add').onclick = addCurrent;
+$('#s-buy').onclick = () => { addCurrent(); checkout.open(); };
 $('#s-close').onclick = () => sheet.close();
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 
-/* ---------- your design, in 3D ---------- */
-try {
-  const studio = createStudio($('#tee'));
-  let colour = 'Black', back = true;
-  const controls = () => {
-    $('#swatches').replaceChildren(...Object.entries(TEES).map(([name, hex]) => {
-      const b = el('button', { type: 'button', ariaLabel: name, title: name, ariaPressed: String(name === colour) });
-      b.style.setProperty('--c', hex);
-      b.onclick = () => { colour = name; studio.colour(name); controls(); };
-      return b;
-    }));
-    $('#front').ariaPressed = String(!back); $('#back').ariaPressed = String(back);
-    $('#custom-wa').href = wa(['Hi Walio Cloths, I want a custom T-shirt.', `Colour: ${colour}`, `Print on the ${back ? 'back' : 'front'}`, 'I will send my design here.']);
-  };
-  $('#front').onclick = () => { back = false; studio.side(false); controls(); };
-  $('#back').onclick = () => { back = true; studio.side(true); controls(); };
-  $('#file').onchange = (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    const img = new Image();
-    img.onload = () => { studio.image(img); $('#file-msg').textContent = `Showing ${f.name}`; };
-    img.onerror = () => ($('#file-msg').textContent = 'That file could not be read. Choose a PNG or JPG.');
-    img.src = URL.createObjectURL(f);
-  };
-  controls();
-} catch (err) {
-  console.error(err);
-  $('#custom').classList.add('no-3d');
-  $('#custom-wa').href = wa(['Hi Walio Cloths, I want a custom T-shirt.']);
+/* ---------- custom shirts ---------- */
+const custom = $('#custom-form');
+const c = { colour: 'Black', size: 'M', partner: 'M', images: [], image: null };
+const val = (n) => custom.elements.namedItem(n).value.trim();
+const on = (n) => custom.elements.namedItem(n).checked;
+let studio = null;
+try { studio = createStudio($('#tee')); } catch (err) { console.error(err); $('#custom').classList.add('no-3d'); }
+
+function refresh() {
+  const couple = val('kind') === 'couple';
+  $('#text-row').hidden = !on('o_text');
+  $('#graphic-row').hidden = !on('o_graphic');
+  $('#partner-row').hidden = !couple;
+  $('#partner-text-row').hidden = !(couple && on('o_text'));
+  const qty = Math.max(1, Math.floor(Number(val('qty'))) || 1);
+  $('#c-total').textContent = `₹${shop.price.custom * qty * (couple ? 2 : 1)} + shipping`;
+  $('#swatches').replaceChildren(...Object.entries(TEES).map(([name, hex]) => {
+    const b = el('button', { type: 'button', ariaLabel: name, title: name, ariaPressed: String(name === c.colour) });
+    b.style.setProperty('--c', hex);
+    b.onclick = () => { c.colour = name; refresh(); };
+    return b;
+  }));
+  pick($('#c-size'), SIZES, (s) => s === c.size, (s) => { c.size = s; refresh(); });
+  pick($('#c-partner'), SIZES, (s) => s === c.partner, (s) => { c.partner = s; refresh(); });
+  studio?.paint({ colour: c.colour, image: c.image, text: on('o_text') ? val('text') : '', sides: { front: on('front'), back: on('back') } });
 }
+custom.addEventListener('input', (e) => {
+  if (e.target.type === 'file') return;
+  $('#c-msg').textContent = '';
+  if (e.target.name === 'back' || e.target.name === 'front') studio?.view(e.target.name === 'back' ? e.target.checked : !e.target.checked);
+  refresh();
+});
+$('#file').onchange = (e) => {
+  c.images = [...e.target.files].slice(0, 6);
+  c.image = null;
+  $('#file-msg').textContent = c.images.length ? c.images.map((f) => f.name).join(', ') : '';
+  if (!c.images.length) return refresh();
+  const img = new Image();
+  img.onload = () => { c.image = img; refresh(); };
+  img.onerror = () => { $('#file-msg').textContent = 'That picture could not be previewed. PNG or JPG works best.'; refresh(); };
+  img.src = URL.createObjectURL(c.images[0]);
+};
+$('#view-front').onclick = () => studio?.view(false);
+$('#view-back').onclick = () => studio?.view(true);
+
+custom.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const couple = val('kind') === 'couple';
+  const wants = [on('o_text') && 'Custom name and text', on('o_graphic') && 'Custom graphic design', on('o_own') && 'My own design'].filter(Boolean);
+  const sides = [on('front') && 'Front', on('back') && 'Back'].filter(Boolean);
+  const problem = !wants.length ? 'Choose at least one kind of customisation.'
+    : !sides.length ? 'Choose front, back or both.'
+    : on('o_text') && !val('text') ? 'Type the name or text you want printed.'
+    : on('o_graphic') && !val('graphic') ? 'Describe the graphic you want.'
+    : on('o_own') && !c.images.length ? 'Upload your design first.' : '';
+  if (problem) { $('#c-msg').textContent = problem; return; }
+  const lines = [`Colour ${c.colour}, size ${c.size}${couple ? `, partner size ${c.partner}` : ''}`, `${wants.join(', ')}. Print on: ${sides.join(' and ')}`];
+  if (on('o_text')) lines.push(`Text: ${val('text')}${couple && val('partnerText') ? ` / Partner: ${val('partnerText')}` : ''}`);
+  if (on('o_graphic')) lines.push(`Design idea: ${val('graphic')}`);
+  // a couple order is two shirts for each quantity
+  checkout.add({
+    type: 'custom', title: couple ? 'Couple custom tees' : 'Custom tee',
+    lines: couple ? [lines.join('. '), 'Partner shirt'] : [lines.join('. ')],
+    qty: Math.max(1, Math.floor(Number(val('qty'))) || 1), files: c.images, fileNames: c.images.map((f) => f.name),
+  });
+  $('#c-msg').textContent = '';
+  checkout.open();
+});
+document.fonts.load('68px Anton').finally(refresh);
+
+/* ---------- opening ---------- */
+const intro = $('#intro');
+const seen = calm || document.documentElement.classList.contains('seen');
+intro.onclick = () => intro.remove();
+setTimeout(() => intro.remove(), seen ? 0 : 2700);
+if (!calm) setTimeout(() => (speed = 9), seen ? 100 : 1500);   // the ring whirls into place

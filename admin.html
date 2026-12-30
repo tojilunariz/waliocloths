@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com">
+<title>Walio admin: prices and shipping</title>
+<style>
+body{background:#08120d;color:#efe9da;font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:28px;color:#d2a94e}
+label{display:block;margin:10px 0}
+input,textarea{display:block;width:100%;box-sizing:border-box;background:#0f2118;color:inherit;border:1px solid #345;border-radius:6px;padding:10px;font:inherit}
+button{background:#d2a94e;color:#08120d;border:0;border-radius:999px;padding:11px 22px;font-weight:700;cursor:pointer;margin:6px 6px 0 0}
+.slab{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:6px;align-items:end;font-size:.8rem}
+#msg{position:sticky;bottom:0;background:#08120d;padding:12px 0;font-weight:700}
+fieldset{border:0;padding:0;margin:0}
+</style>
+</head>
+<body>
+<h1>Prices and shipping</h1>
+<p>Changes go live a few minutes after you save.</p>
+<form id="login">
+  <label>GitHub access key<input id="token" type="password" autocomplete="off" required></label>
+  <button>Open settings</button>
+  <details><summary>How to get a key</summary>
+    <p>On GitHub: Settings → Developer settings → Fine-grained tokens → Generate. Under Repository access pick only <b>waliocloths</b>. Under Permissions set <b>Contents</b> to <b>Read and write</b>. Treat the key like a password.</p></details>
+</form>
+<form id="edit" hidden>
+  <fieldset id="fields">
+  <h2>T-shirt price (₹)</h2>
+  <label>Regular<input id="regular" type="number" min="1" required></label>
+  <label>Customised<input id="custom" type="number" min="1" required></label>
+  <h2>Payment</h2>
+  <label>UPI ID<input id="upi" required pattern="[A-Za-z0-9._\-]+@[A-Za-z0-9]+"></label>
+  <label>Name shown while paying<input id="payee" required></label>
+  <h2>Shipping per T-shirt (₹)</h2>
+  <label>Chennai district<input id="chennai" type="number" min="0" required></label>
+  <label>Other districts in Tamil Nadu<input id="tamilnadu" type="number" min="0" required></label>
+  <label>Other states<input id="other" type="number" min="0" required></label>
+  <h2>Weight slabs (optional)</h2>
+  <p>With no slabs, shipping is the per T-shirt rate × quantity. A slab sets one charge for a whole parcel up to that weight. Heavier parcels use the per T-shirt rate.</p>
+  <label>Weight of one T-shirt (grams)<input id="grams" type="number" min="1" required></label>
+  <div id="slabs"></div>
+  <button type="button" id="add">Add a slab</button>
+  <h2>Chennai district pincodes</h2>
+  <label>Separated by spaces<textarea id="pins" rows="6"></textarea></label>
+  </fieldset>
+  <button>Save changes</button>
+  <button type="button" id="logout">Sign out</button>
+</form>
+<p id="msg" role="status"></p>
+<script>
+const API = 'https://api.github.com/repos/tojilunariz/waliocloths/contents/settings.json';
+const BRANCH = '3d-website';
+const $ = (id) => document.getElementById(id);
+let token = '', sha = '', loadedUpi = '';
+const say = (t) => ($('msg').textContent = t);
+
+async function gh(url, options = {}) {
+  const r = await fetch(url, { ...options, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(r.status === 401 ? 'That key was not accepted.' : r.status === 409 ? 'Someone else saved first. Reload the page and try again.' : r.status === 403 || r.status === 404 ? 'This key cannot write to the waliocloths repository.' : 'GitHub error ' + r.status + '.');
+  return r.json();
+}
+function slabRow(s = {}) {
+  const row = document.createElement('div'); row.className = 'slab';
+  for (const [key, text] of [['upToGrams', 'Up to (g)'], ['chennai', 'Chennai ₹'], ['tamilnadu', 'TN ₹'], ['other', 'Other ₹']]) {
+    const label = document.createElement('label'), input = document.createElement('input');
+    input.type = 'number'; input.min = 0; input.required = true; input.dataset.key = key; input.value = s[key] ?? '';
+    label.append(text, input); row.append(label);
+  }
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove slab'); x.onclick = () => row.remove();
+  row.append(x); $('slabs').append(row);
+}
+async function load() {
+  say('Loading…');
+  const file = await gh(API + '?ref=' + BRANCH);
+  sha = file.sha;
+  const s = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
+  $('regular').value = s.price.regular; $('custom').value = s.price.custom;
+  $('upi').value = loadedUpi = s.upi; $('payee').value = s.payee;
+  for (const z of ['chennai', 'tamilnadu', 'other']) $(z).value = s.shipping.perShirt[z];
+  $('grams').value = s.shipping.shirtGrams;
+  $('slabs').replaceChildren(); s.shipping.slabs.forEach(slabRow);
+  $('pins').value = s.chennaiPincodes.join(' ');
+  $('login').hidden = true; $('edit').hidden = false; say('');
+}
+$('login').onsubmit = async (e) => {
+  e.preventDefault(); token = $('token').value.trim();
+  try { await load(); $('token').value = ''; } catch (err) { token = ''; say(err.message); }
+};
+$('add').onclick = () => slabRow();
+$('logout').onclick = () => location.reload();
+$('edit').onsubmit = async (e) => {
+  e.preventDefault();
+  const n = (id) => Number($(id).value);
+  const upi = $('upi').value.trim();
+  if (upi !== loadedUpi && !confirm('Customers will now pay to ' + upi + '. Is this correct?')) return;
+  const pins = $('pins').value.split(/[\s,]+/).filter(Boolean);
+  if (pins.some((p) => !/^\d{6}$/.test(p))) return say('Every pincode needs 6 digits.');
+  const settings = {
+    upi, payee: $('payee').value.trim(),
+    price: { regular: n('regular'), custom: n('custom') },
+    shipping: { perShirt: { chennai: n('chennai'), tamilnadu: n('tamilnadu'), other: n('other') }, shirtGrams: n('grams'),
+      slabs: [...document.querySelectorAll('.slab')].map((row) => Object.fromEntries([...row.querySelectorAll('input')].map((i) => [i.dataset.key, Number(i.value)]))) },
+    chennaiPincodes: pins,
+  };
+  say('Saving…');
+  try {
+    const bytes = new TextEncoder().encode(JSON.stringify(settings, null, 1) + '\n');
+    const out = await gh(API, { method: 'PUT', body: JSON.stringify({ message: 'Update shop settings from admin page', branch: BRANCH, sha, content: btoa(String.fromCharCode(...bytes)) }) });
+    sha = out.content.sha; loadedUpi = upi;
+    say('Saved. The site updates in a few minutes.');
+  } catch (err) { say(err.message); }
+};
+</script>
+</body>
+</html>

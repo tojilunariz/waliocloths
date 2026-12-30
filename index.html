@@ -8,11 +8,13 @@
 <meta name="theme-color" content="#08120d">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="stylesheet" href="styles.css">
+<script>try{if(sessionStorage.getItem('walio-intro'))document.documentElement.classList.add('seen');else sessionStorage.setItem('walio-intro','1')}catch(e){}</script>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><i></i><i></i><div><img src="assets/logo-mark.png" alt=""><p>Walio Cloths</p><span></span></div></div>
 <header class="bar">
   <a class="brand" href="#top"><img src="assets/logo-mark.png" alt="">Walio Cloths</a>
-  <nav><a href="#shop">Shop</a><a href="#custom">Custom</a><a href="#info">Sizes</a></nav>
+  <nav><a href="#shop">Shop</a><a href="#custom">Custom</a><a href="#info">Sizes</a><button type="button" id="bag-open">Bag <span id="bag-count">0</span></button></nav>
 </header>
 
 <main id="top">
@@ -27,7 +29,7 @@
 
   <section class="block" id="shop">
     <h2>The wall</h2>
-    <p class="muted">Tap a shirt to pick your size.</p>
+    <p class="muted">Every design <b data-price="regular">₹599</b> plus shipping. Tap a shirt to pick your size.</p>
     <div class="pills" id="filters" role="group" aria-label="Filter shirts"></div>
     <div class="grid" id="grid"></div>
     <button type="button" class="btn ghost" id="more"></button>
@@ -39,19 +41,38 @@
   </section>
 
   <section class="block studio" id="custom">
-    <div class="studio-copy">
+    <form class="studio-copy" id="custom-form" novalidate>
       <h2>Your art, your tee</h2>
-      <p class="muted">Try your picture on the shirt and turn it around. It stays on your phone until you send it to us.</p>
-      <label class="btn" for="file">Choose a picture</label>
-      <input type="file" id="file" accept="image/*" class="sr">
+      <p class="muted">Custom shirts are <b data-price="custom">₹649</b> each, plus shipping.</p>
+      <fieldset><legend>Who is it for?</legend>
+        <label class="chk"><input type="radio" name="kind" value="single" checked>One shirt</label>
+        <label class="chk"><input type="radio" name="kind" value="couple">Couple T-shirts (2 shirts)</label></fieldset>
+      <fieldset><legend>What should we do?</legend>
+        <label class="chk"><input type="checkbox" name="o_text">Custom name and text</label>
+        <label class="chk"><input type="checkbox" name="o_graphic">Custom graphic design</label>
+        <label class="chk"><input type="checkbox" name="o_own" checked>Print my own design</label></fieldset>
+      <fieldset><legend>Where to print</legend>
+        <label class="chk"><input type="checkbox" name="front" checked>Front side</label>
+        <label class="chk"><input type="checkbox" name="back">Back side</label></fieldset>
+      <label class="col" id="text-row">Name or text<input name="text" maxlength="24"></label>
+      <label class="col" id="partner-text-row">Partner's name or text<input name="partnerText" maxlength="24"></label>
+      <label class="col" id="graphic-row">Describe your design<textarea name="graphic" rows="3" maxlength="300"></textarea></label>
+      <label class="col">Your designs or reference pictures (up to 6)<input type="file" id="file" accept="image/*" multiple></label>
       <p class="muted small" id="file-msg" role="status"></p>
       <div class="swatches" id="swatches" role="group" aria-label="Shirt colour"></div>
-      <div class="pills"><button type="button" id="front">Front</button><button type="button" id="back">Back</button></div>
-      <a class="btn ghost" id="custom-wa" target="_blank" rel="noopener">Ask for a custom tee</a>
-    </div>
-    <div class="stage">
-      <canvas id="tee" tabindex="0" role="img" aria-label="3D T-shirt preview. Drag, or use the arrow keys, to turn it."></canvas>
-      <p class="fallback">This browser can't show the 3D preview. Send us your design on WhatsApp.</p>
+      <div><span class="small muted">Your size</span><div class="pills" id="c-size" role="group" aria-label="Your size"></div></div>
+      <div id="partner-row"><span class="small muted">Partner's size</span><div class="pills" id="c-partner" role="group" aria-label="Partner size"></div></div>
+      <label class="row">Quantity<input name="qty" type="number" min="1" value="1"></label>
+      <p class="total" id="c-total"></p>
+      <p class="warn" id="c-msg" role="alert"></p>
+      <button class="btn">Add to bag</button>
+    </form>
+    <div class="preview">
+      <div class="stage">
+        <canvas id="tee" tabindex="0" role="img" aria-label="3D T-shirt preview. Drag, or use the arrow keys, to turn it."></canvas>
+        <p class="fallback">This browser can't show the 3D preview. You can still add your custom shirt to the bag.</p>
+      </div>
+      <div class="pills"><button type="button" id="view-front">See front</button><button type="button" id="view-back">See back</button></div>
     </div>
   </section>
 
@@ -67,8 +88,8 @@
       <p class="muted">Regular order or your own design, you talk to us directly.</p>
       <ol>
         <li><b>Pick</b> a shirt and your size.</li>
-        <li><b>Send</b> the order on WhatsApp or Instagram.</li>
-        <li><b>Confirm</b> the price and payment with us, and we ship it.</li>
+        <li><b>Pay</b> by UPI: Google Pay, PhonePe or any UPI app.</li>
+        <li><b>Send</b> us the order on WhatsApp, and we ship it.</li>
       </ol>
       <a class="btn" id="insta" href="https://www.instagram.com/waliocloths.in/" target="_blank" rel="noopener">Follow @waliocloths.in</a>
     </div>
@@ -90,9 +111,8 @@
     </div>
     <dl>
       <dt>Fabric</dt><dd>180 GSM ring-spun cotton. Machine wash at 30°C.</dd>
-      <dt>Tamil Nadu delivery</dt><dd>3 to 5 business days. ₹60, free on orders of ₹999 or more.</dd>
-      <dt>Rest of India</dt><dd>We ship across India. Ask us for the time and charge.</dd>
-      <dt>Talk to us</dt><dd><a href="tel:+917397776773">+91 73977 76773</a>, Monday to Saturday, 9 am to 8 pm<br><a href="mailto:waliocloths@gmail.com">waliocloths@gmail.com</a></dd>
+      <dt>Shipping per T-shirt</dt><dd>Chennai district <b data-rate="chennai">₹70</b><br>Rest of Tamil Nadu <b data-rate="tamilnadu">₹90</b><br>Other states <b data-rate="other">₹180</b></dd>
+      <dt>Talk to us</dt><dd><a href="tel:+919791098978">+91 97910 98978</a>, Monday to Saturday, 9 am to 8 pm<br><a href="mailto:waliocloths@gmail.com">waliocloths@gmail.com</a></dd>
     </dl>
   </section>
 </main>
@@ -108,26 +128,73 @@
   <img id="s-img" alt="">
   <div class="s-body">
     <h3 id="s-name"></h3>
-    <p class="muted" id="s-price"></p>
+    <p class="muted"><b data-price="regular">₹599</b> plus shipping</p>
     <div class="pills" id="s-sizes" role="group" aria-label="Size"></div>
-    <label>Quantity<input id="s-qty" type="number" min="1" value="1"></label>
-    <form id="pay" hidden>
-      <label class="col">Your name<input name="name" autocomplete="name" required></label>
-      <label class="col">Phone<input name="phone" type="tel" autocomplete="tel" pattern="[0-9 +]{10,15}" required></label>
-      <label class="col">Delivery address<textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
-      <label class="col">Deliver to<select name="region"><option value="tn">Tamil Nadu</option><option value="other">Another state</option></select></label>
-      <p id="pay-total" role="status"></p>
-      <button class="btn" id="pay-go">Pay with Google Pay / UPI</button>
+    <label class="row">Quantity<input id="s-qty" type="number" min="1" value="1"></label>
+    <button type="button" class="btn" id="s-buy">Buy now</button>
+    <button type="button" class="btn ghost" id="s-add">Add to bag</button>
+  </div>
+</dialog>
+<dialog id="bag" aria-labelledby="bag-title">
+  <header class="co-head">
+    <h3 id="bag-title">Checkout</h3>
+    <ol id="steps"><li>Bag</li><li>Delivery</li><li>UPI payment</li></ol>
+    <button type="button" id="bag-close" class="x" aria-label="Close checkout">✕</button>
+  </header>
+  <div id="bag-empty">
+    <p class="muted">Your bag is empty. Pick a shirt from the wall or design your own.</p>
+    <button type="button" class="btn" id="browse">Browse shirts</button>
+  </div>
+  <div id="order-area">
+    <aside>
+      <h4>Your order</h4>
+      <ul id="bag-items"></ul>
+      <dl class="sum" aria-live="polite"><dt>Shirts</dt><dd id="sum-goods"></dd><dt>Shipping</dt><dd id="sum-ship"></dd><dt>Total</dt><dd id="sum-total"></dd></dl>
+      <p class="small muted" id="zone" role="status"></p>
+      <button type="button" class="link" id="clear">Empty the bag</button>
+    </aside>
+    <form id="checkout" novalidate>
+      <h4>Delivery details</h4>
+      <div class="fields">
+        <label class="col ">Full name<input name="name" autocomplete="name"><span class="warn" id="err-name"></span></label>
+        <label class="col ">Mobile number<input name="phone" type="tel" autocomplete="tel" maxlength="16"><span class="warn" id="err-phone"></span></label>
+        <label class="col full">Email (optional)<input name="email" type="email" autocomplete="email"><span class="warn" id="err-email"></span></label>
+        <label class="col full">House number and street<input name="address" autocomplete="address-line1"><span class="warn" id="err-address"></span></label>
+        <label class="col full">Landmark (optional)<input name="landmark" autocomplete="address-line2"><span class="warn" id="err-landmark"></span></label>
+        <label class="col ">Pincode<input name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6"><span class="warn" id="err-pincode"></span></label>
+        <label class="col ">Town or city<input name="city" autocomplete="address-level2"><span class="warn" id="err-city"></span></label>
+        <label class="col ">District<input name="district" ><span class="warn" id="err-district"></span></label>
+        <label class="col ">State<select name="state" autocomplete="address-level1"></select><span class="warn" id="err-state"></span></label>
+      </div>
+      <p class="small muted">Payment is by UPI only: Google Pay, PhonePe or any UPI app.</p>
+      <button class="btn" id="pay-go">Continue to UPI payment</button>
       <div id="pay-step" hidden>
+        <p class="total">Pay <span id="pay-amount"></span></p>
+        <p class="small muted">Order ref <span id="order-ref"></span></p>
+        <div id="apps" hidden>
+          <a class="btn app gpay" id="gpay">Pay with Google Pay</a>
+          <a class="btn app phonepe" id="phonepe">Pay with PhonePe</a>
+          <a class="btn ghost" id="anyupi">Other UPI app</a>
+          <p class="small muted">If the app declines the payment, copy the UPI ID and pay to it from inside the app.</p>
+        </div>
+        <p class="upi" id="upi-id"></p>
+        <button type="button" class="btn ghost" id="upi-copy">Copy UPI ID</button>
         <div id="qr" role="img" aria-label="UPI payment QR code"></div>
-        <p class="small">Scan with Google Pay or any UPI app. On this phone, copy the UPI ID and pay to it.</p>
-        <button type="button" class="btn ghost" id="pay-copy"></button>
-        <a class="btn" id="pay-done" target="_blank" rel="noopener">I've paid: send my order</a>
-        <p class="small muted">Attach your payment screenshot in WhatsApp. We confirm the order after the money reaches us.</p>
+        <p class="small">Scan with Google Pay, PhonePe or any UPI app. Pay the exact amount, then come back here.</p>
+        <label class="col">UPI transaction ID / UTR (12 digits)<input name="utr" inputmode="numeric" maxlength="14" autocomplete="off"></label>
+        <p class="warn" id="utr-msg" role="alert"></p>
+        <button type="button" class="btn" id="send">I've paid: send my order</button>
+        <p class="small muted">Attach your payment screenshot in WhatsApp.</p>
+        <p class="small warn" id="attach">Your pictures don't go automatically. Attach them in the same WhatsApp chat.</p>
+        <button type="button" class="btn ghost" id="share">Share my pictures</button>
+      </div>
+      <div id="done" hidden role="status">
+        <h4>One last step: press send in WhatsApp</h4>
+        <p>Your order is confirmed once we receive your message and see the payment in our account.</p>
+        <a class="btn ghost" id="wa-again" target="_blank" rel="noopener">Open WhatsApp again</a>
+        <button type="button" class="btn" id="finish">I've sent it, clear my bag</button>
       </div>
     </form>
-    <a class="btn" id="s-wa" target="_blank" rel="noopener">Order on WhatsApp</a>
-    <a class="btn ghost" href="https://ig.me/m/waliocloths.in" target="_blank" rel="noopener">Message on Instagram</a>
   </div>
 </dialog>
 <script type="module" src="app.js"></script>
