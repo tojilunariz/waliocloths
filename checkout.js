@@ -197,12 +197,13 @@ export function createCheckout(shop, wa, asset) {
   const open = () => {
     render();
     if (!dialog.open) dialog.showModal();
-    if (location.hash !== '#order') history.pushState({ order: true }, '', '#order');
+    // some embedded previews forbid changing the address; checkout still works there
+    if (location.hash !== '#order') try { history.pushState({ order: true }, '', '#order'); } catch {}
     dialog.scrollTop = 0;
   };
   dialog.addEventListener('close', () => {
     if (location.hash !== '#order') return;
-    if (history.state?.order) history.back(); else history.replaceState(null, '', location.pathname + location.search);
+    try { if (history.state?.order) history.back(); else history.replaceState(null, '', location.pathname + location.search); } catch {}
   });
   addEventListener('popstate', () => { if (location.hash !== '#order' && dialog.open) dialog.close(); else if (location.hash === '#order' && !dialog.open) open(); });
   $('#bag-open').onclick = open;

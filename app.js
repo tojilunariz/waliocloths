@@ -198,3 +198,10 @@ const seen = calm || document.documentElement.classList.contains('seen');
 intro.onclick = () => intro.remove();
 setTimeout(() => intro.remove(), seen ? 0 : 2700);
 if (!calm) setTimeout(() => (speed = 9), seen ? 100 : 1500);   // the ring whirls into place
+
+// in an embedded preview, a "#section" link would reload the frame, so scroll instead
+if (location.protocol === 'about:') document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  const to = a && document.getElementById(a.getAttribute('href').slice(1));
+  if (to) { e.preventDefault(); to.scrollIntoView(); }
+});
