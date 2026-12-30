@@ -1,6 +1,6 @@
 // Walio Admin Panel. Saves go to the GitHub repository; the website reads the same files.
 const API = 'https://api.github.com/repos/tojilunariz/waliocloths/contents/';
-const BRANCH = 'gh-pages';
+const BRANCH = 'main';
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 const CATEGORIES = ['Anime', 'Screen', 'Sport', 'Cinema', 'Rides', 'Statement'];
 const PREVIEW = !!window.__DATA__;   // the downloadable copy: look around, no saving
