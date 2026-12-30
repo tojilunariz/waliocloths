@@ -212,3 +212,5 @@ nav a,nav button{white-space:nowrap}
 @media(min-width:861px){#order-area aside{position:sticky;top:96px;max-height:calc(100svh - 120px);overflow:auto}}
 @media(max-width:480px){.bar{padding:0 12px}nav{gap:10px}nav a:nth-of-type(3){display:none}nav button{padding:4px 10px}}
 label.col select{width:100%;background:var(--ink);color:var(--ivory);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;font-size:1rem}
+#news{position:fixed;top:64px;left:0;right:0;z-index:9;background:var(--gold);color:var(--ink);font-weight:700;text-align:center;font-size:.9rem;padding:6px 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 28px;max-height:88px;overflow:auto}
+#news:not([hidden])+main .hero{padding-top:130px}

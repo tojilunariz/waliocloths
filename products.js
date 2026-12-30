@@ -1,5 +1,4 @@
-// Every shirt on the site. To add one: put a photo in assets/shirts/ and add a line.
-// Prices and shipping are in settings.json (edit them on admin.html).
+// Fixed things. Shirts are in products.json; prices and offers in settings.json (edit on admin.html).
 
 export const SHOP = {
   whatsapp: '919791098978',
@@ -12,48 +11,3 @@ export const RING = ['captain-cool', 'loki-green', 'improve', 'zoro', 'msd', 'an
 
 export const CATEGORIES = ['All', 'Anime', 'Screen', 'Sport', 'Cinema', 'Rides', 'Statement'];
 
-// [photo, name, category]
-export const PRODUCTS = [
-  ['captain-cool', 'Captain Cool newsprint', 'Sport'],
-  ['zoro', 'Zoro', 'Anime'],
-  ['loki-green', 'Loki, God of Timeline (green)', 'Screen'],
-  ['improve', 'No need to prove, just improve', 'Statement'],
-  ['mustang', 'Mustang, born free', 'Rides'],
-  ['msd', 'MSD 7', 'Sport'],
-  ['thalapathy', 'Thalapathy', 'Cinema'],
-  ['dragonball', 'Dragon Ball Z', 'Anime'],
-  ['animeia', 'Animeia', 'Anime'],
-  ['jon-snow', 'Jon Snow', 'Screen'],
-  ['rajini', 'Superstar Rajinikanth', 'Cinema'],
-  ['do-or-die', 'Do or die', 'Statement'],
-  ['onepiece', 'One Piece crew', 'Anime'],
-  ['ronaldo-greatness', 'Greatness is earned', 'Sport'],
-  ['bmw-stack', 'BMW M4 blueprint', 'Rides'],
-  ['titan', 'Attack on Titan', 'Anime'],
-  ['loki', 'Loki, God of Timeline (black)', 'Screen'],
-  ['somebodys-love', 'Somebody’s love', 'Statement'],
-  ['cristiano', 'Cristiano', 'Sport'],
-  ['itachi', 'Itachi', 'Anime'],
-  ['rdr2', 'Red Dead Redemption 2', 'Screen'],
-  ['sai', 'Sai Abhyankkar, next wave', 'Cinema'],
-  ['whitebeard', 'Whitebeard', 'Anime'],
-  ['messi', 'Messi collage', 'Sport'],
-  ['moonknight', 'Moon Knight', 'Screen'],
-  ['levi', 'Levi shards', 'Anime'],
-  ['homeland', 'Homeland or death', 'Cinema'],
-  ['garage-stack', 'Mercedes and friends', 'Rides'],
-  ['sisters', 'Twin portraits', 'Anime'],
-  ['doom', 'Doom', 'Screen'],
-  ['sanji', 'Sanji', 'Anime'],
-  ['spiderman', 'Spider-Man splash', 'Screen'],
-  ['cena-farewell', 'John Cena farewell tour', 'Sport'],
-  ['eren', 'Eren titan', 'Anime'],
-  ['kill-the-boy', 'Kill the boy', 'Screen'],
-  ['manga', 'Manga ink', 'Anime'],
-  ['hell', 'Hell answers to him', 'Screen'],
-  ['kokushibo', 'Kokushibo', 'Anime'],
-  ['doom-hood', 'Doom hood', 'Screen'],
-  ['cena-card', 'John Cena, last time is now', 'Sport'],
-  ['one-captain', 'One Captain', 'Screen'],
-  ['vj-siddhu', 'VJ Siddhu Vlogs', 'Cinema'],
-].map(([id, name, category]) => ({ id, name, category }));

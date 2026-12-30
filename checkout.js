@@ -6,28 +6,30 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const rupees = (n) => `₹${n.toLocaleString('en-IN')}`;
 const KEY = 'walio-bag';
-const FIELDS = ['name', 'phone', 'email', 'address', 'landmark', 'city', 'district', 'state', 'pincode'];
+const FIELDS = ['name', 'phone', 'email', 'address', 'landmark', 'city', 'district', 'state', 'pincode', 'coupon'];
 const STATES = ['Tamil Nadu', 'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh',
   'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
   'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
   'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Telangana', 'Tripura',
   'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
 
-export function createCheckout(shop, wa, asset) {
+export function createCheckout(shop, wa, asset, products) {
   const dialog = $('#bag'), form = $('#checkout');
   let items = [], ref = '', refKey = '', paying = false;
   const field = (name) => form.elements.namedItem(name);
   const value = (name) => field(name).value.trim();
 
-  const unit = (it) => shop.price[it.type];
+  const product = (it) => products.find((x) => x.id === it.id && !x.hidden);
+  const unit = (it) => (it.type === 'regular' && product(it)?.price) || shop.price[it.type];
   const shirts = () => items.reduce((n, it) => n + it.qty * it.lines.length, 0);
   const goods = () => items.reduce((n, it) => n + unit(it) * it.qty * it.lines.length, 0);
   field('state').replaceChildren(new Option('Choose your state', ''), ...STATES.map((s) => new Option(s, s)));
 
   function totals() {
     const z = shop.zone(value('pincode'));
-    const ship = shop.shipping(z, shirts());
-    return { z, ship, goods: goods(), total: ship == null ? null : goods() + ship };
+    const d = shop.deal(goods(), shirts(), value('coupon'));
+    const ship = d.freeShipping && z ? 0 : shop.shipping(z, shirts());
+    return { z, d, ship, goods: goods(), total: ship == null ? null : goods() - d.off + ship };
   }
 
   // remember everything, because phones often reload the page after a payment app
@@ -74,7 +76,10 @@ export function createCheckout(shop, wa, asset) {
     const t = totals();
     $('#sum-goods').textContent = rupees(t.goods);
     $('#sum-ship').textContent = t.ship == null ? 'Enter pincode' : rupees(t.ship);
-    $('#sum-total').textContent = t.total == null ? `${rupees(t.goods)} + shipping` : rupees(t.total);
+    $('#sum-total').textContent = t.total == null ? `${rupees(t.goods - t.d.off)} + shipping` : rupees(t.total);
+    $('#sum-off').textContent = `−${rupees(t.d.off)}`;
+    $('#sum-off').hidden = $('#sum-off-label').hidden = !t.d.off;
+    $('#coupon-msg').textContent = t.d.note;
     $('#zone').textContent = t.z ? `Delivering to: ${ZONES[t.z]}. Shipping for ${shirts()} shirt${shirts() > 1 ? 's' : ''}.` : '';
   }
 
@@ -147,7 +152,7 @@ export function createCheckout(shop, wa, asset) {
     return ['Hi Walio Cloths, I have paid by UPI. Payment screenshot attached next.',
       `Order ref: ${ref}`, `UPI transaction ID: ${utr}`, '',
       ...items.flatMap((it) => [`${it.title} x ${it.qty}`, ...it.lines.map((l) => `  ${l}`), ...(it.fileNames?.length ? [`  Pictures to follow: ${it.fileNames.join(', ')}`] : [])]),
-      '', `Shirts: ${rupees(t.goods)}`, `Shipping (${ZONES[t.z]}): ${rupees(t.ship)}`, `Total paid: ${rupees(t.total)}`, '',
+      '', `Shirts: ${rupees(t.goods)}`, ...(t.d.label ? [`Offer: ${t.d.label}${t.d.off ? ` (−${rupees(t.d.off)})` : ' (free shipping)'}`] : []), `Shipping (${ZONES[t.z]}): ${rupees(t.ship)}`, `Total paid: ${rupees(t.total)}`, '',
       `Name: ${value('name')}`, `Phone: ${phone()}`, ...(value('email') ? [`Email: ${value('email')}`] : []),
       `Address: ${value('address')}`, ...(value('landmark') ? [`Landmark: ${value('landmark')}`] : []),
       `${value('city')}, ${value('district')} district, ${value('state')} ${value('pincode')}`].join('\n');
@@ -214,7 +219,7 @@ export function createCheckout(shop, wa, asset) {
   let wasPaying = false;
   try {
     const old = JSON.parse(localStorage.getItem(KEY));
-    items = (old?.items ?? []).filter((it) => unit(it) && Array.isArray(it.lines) && it.qty > 0).map((it) => ({ ...it, files: [] }));
+    items = (old?.items ?? []).filter((it) => (it.type === 'custom' || product(it)) && Array.isArray(it.lines) && it.qty > 0).map((it) => ({ ...it, files: [] }));
     for (const n of FIELDS) if (old?.form?.[n]) field(n).value = old.form[n];
     field('utr').value = old?.utr ?? '';
     ref = old?.ref ?? ''; refKey = old?.refKey ?? '';

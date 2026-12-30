@@ -17,6 +17,7 @@
   <nav><a href="#shop">Shop</a><a href="#custom">Custom</a><a href="#info">Sizes</a><button type="button" id="bag-open">Bag <span id="bag-count">0</span></button></nav>
 </header>
 
+<div id="news" hidden></div>
 <main id="top">
   <section class="hero">
     <h1><span>Wear what</span> <span>defines you</span></h1>
@@ -128,7 +129,7 @@
   <img id="s-img" alt="">
   <div class="s-body">
     <h3 id="s-name"></h3>
-    <p class="muted"><b data-price="regular">₹599</b> plus shipping</p>
+    <p class="muted"><b id="s-price"></b> plus shipping</p>
     <div class="pills" id="s-sizes" role="group" aria-label="Size"></div>
     <label class="row">Quantity<input id="s-qty" type="number" min="1" value="1"></label>
     <button type="button" class="btn" id="s-buy">Buy now</button>
@@ -149,13 +150,14 @@
     <aside>
       <h4>Your order</h4>
       <ul id="bag-items"></ul>
-      <dl class="sum" aria-live="polite"><dt>Shirts</dt><dd id="sum-goods"></dd><dt>Shipping</dt><dd id="sum-ship"></dd><dt>Total</dt><dd id="sum-total"></dd></dl>
+      <dl class="sum" aria-live="polite"><dt>Shirts</dt><dd id="sum-goods"></dd><dt id="sum-off-label">Discount</dt><dd id="sum-off"></dd><dt>Shipping</dt><dd id="sum-ship"></dd><dt>Total</dt><dd id="sum-total"></dd></dl>
       <p class="small muted" id="zone" role="status"></p>
       <button type="button" class="link" id="clear">Empty the bag</button>
     </aside>
     <form id="checkout" novalidate>
       <h4>Delivery details</h4>
       <div class="fields">
+        <label class="col full">Coupon code (optional)<input name="coupon" autocomplete="off" autocapitalize="characters" maxlength="20"><span class="small muted" id="coupon-msg" role="status"></span></label>
         <label class="col ">Full name<input name="name" autocomplete="name"><span class="warn" id="err-name"></span></label>
         <label class="col ">Mobile number<input name="phone" type="tel" autocomplete="tel" maxlength="16"><span class="warn" id="err-phone"></span></label>
         <label class="col full">Email (optional)<input name="email" type="email" autocomplete="email"><span class="warn" id="err-email"></span></label>

@@ -1,4 +1,4 @@
-import { SHOP, SIZES, RING, CATEGORIES, PRODUCTS } from './products.js';
+import { SHOP, SIZES, RING, CATEGORIES } from './products.js';
 import { makeShop } from './shop.js';
 import { createCheckout } from './checkout.js';
 import { createStudio, TEES } from './studio.js';
@@ -6,20 +6,28 @@ import { createStudio, TEES } from './studio.js';
 const $ = (s) => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const asset = (p) => window.__ASSETS__?.[p] ?? p;
-const photo = (id) => asset(`assets/shirts/${id}.webp`);
+const photo = (p) => asset(p.image);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const wa = (text) => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`;
 const data = (name) => window.__DATA__?.[name] ?? fetch(name, { cache: 'no-cache' }).then((r) => r.json());
-const shop = makeShop(...await Promise.all([data('settings.json'), data('pins.json')]));
-const checkout = createCheckout(shop, wa, asset);
+const [settings, pins, catalogue] = await Promise.all([data('settings.json'), data('pins.json'), data('products.json')]);
+const shop = makeShop(settings, pins);
+const PRODUCTS = catalogue.filter((p) => !p.hidden);
+const checkout = createCheckout(shop, wa, asset, PRODUCTS);
+const priceOf = (p) => p.price || shop.price.regular;
+// sale banners and announcements set on the admin page
+const news = [...shop.notices.map((n) => n.text), ...shop.offers.map((o) => (o.code ? `${o.title}. Use code ${o.code}` : o.title))];
+$('#news').hidden = !news.length;
+$('#news').replaceChildren(...news.map((t) => el('p', { textContent: t })));
 document.querySelectorAll('[data-price]').forEach((n) => (n.textContent = `₹${shop.price[n.dataset.price]}`));
 document.querySelectorAll('[data-rate]').forEach((n) => (n.textContent = `₹${shop.shipping(n.dataset.rate, 1)}`));
 
 /* ---------- 3D ring of shirts ---------- */
 const ring = $('#ring'), viewport = $('#ring-view');
-const step = 360 / RING.length;
-const items = RING.map((id) => {
-  const p = PRODUCTS.find((x) => x.id === id);
+const ringList = RING.map((id) => PRODUCTS.find((x) => x.id === id)).filter(Boolean);
+const step = 360 / ringList.length;
+const items = ringList.map((p) => {
+  const id = p.id;
   const b = el('button', { type: 'button', ariaLabel: p.name }, el('img', { src: asset(`assets/cut/${id}.webp`), alt: '', draggable: false }));
   b.onclick = () => { if (moved < 8) open(p); };
   return b;
@@ -27,8 +35,8 @@ const items = RING.map((id) => {
 ring.append(...items);
 let radius = 0, turn = 0, speed = 0, lastX = null, moved = 0, hover = false;
 function layout() {
-  const w = items[0].offsetWidth;
-  radius = Math.round((w * 1.12) / 2 / Math.tan(Math.PI / RING.length));
+  const w = items[0]?.offsetWidth ?? 0;
+  radius = Math.round((w * 1.12) / 2 / Math.tan(Math.PI / Math.max(3, ringList.length)));
   items.forEach((b, i) => (b.style.transform = `rotateY(${i * step}deg) translateZ(${radius}px)`));
 }
 new ResizeObserver(layout).observe(viewport);
@@ -72,7 +80,7 @@ function draw() {
   const list = PRODUCTS.filter((p) => category === 'All' || p.category === category);
   const cards = list.slice(0, shown).map((p) => {
     const card = el('button', { type: 'button', className: 'card' },
-      el('span', { className: 'shot' }, el('img', { src: photo(p.id), alt: '', loading: 'lazy' })),
+      el('span', { className: 'shot' }, el('img', { src: photo(p), alt: '', loading: 'lazy' })),
       el('span', { className: 'name', textContent: p.name }));
     card.onclick = () => open(p);
     tilt(card);
@@ -103,18 +111,20 @@ const pick = (box, values, on, choose) => box.replaceChildren(...values.map((v) 
   b.onclick = () => choose(v);
   return b;
 }));
-function sizes() { pick($('#s-sizes'), SIZES, (s) => s === size, (s) => { size = s; sizes(); }); }
+function sizes() { pick($('#s-sizes'), current.sizes, (s) => s === size, (s) => { size = s; sizes(); }); }
 function open(p) {
   current = p;
-  $('#s-img').src = photo(p.id); $('#s-img').alt = p.name;
+  $('#s-img').src = photo(p); $('#s-img').alt = p.name;
   $('#s-name').textContent = p.name;
   $('#s-qty').value = 1;
+  $('#s-price').textContent = `₹${priceOf(p)}`;
+  if (!p.sizes.includes(size)) size = p.sizes[0];
   sizes();
   sheet.showModal();
 }
 function addCurrent() {
   const qty = Math.max(1, Math.floor(Number($('#s-qty').value)) || 1);
-  checkout.add({ type: 'regular', title: current.name, lines: [`Size ${size}`], qty, image: `assets/shirts/${current.id}.webp` });
+  checkout.add({ type: 'regular', id: current.id, title: current.name, lines: [`Size ${size}`], qty, image: current.image });
   sheet.close();
 }
 $('#s-add').onclick = addCurrent;
